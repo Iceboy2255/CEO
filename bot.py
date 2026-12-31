@@ -1,4 +1,3 @@
-
 import os
 import json
 import logging
@@ -48,10 +47,10 @@ TOKEN          = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
 ADMIN_USERNAME = "@hostingceo8"
 ADMIN_CHAT_ID  = os.environ.get("ADMIN_CHAT_ID", "6353471784")
 CONSOLE_CHAT   = os.environ.get("CONSOLE_CHAT_ID", "6353471784")
-BTC_ADDRESS    = os.environ.get("BTC_ADDRESS", "YOUR_BTC_ADDRESS")
-ETH_ADDRESS    = os.environ.get("ETH_ADDRESS", "YOUR_ETH_ADDRESS")
-SOL_ADDRESS    = os.environ.get("SOL_ADDRESS", "YOUR_SOL_ADDRESS")
-LTC_ADDRESS    = os.environ.get("LTC_ADDRESS", "YOUR_LTC_ADDRESS")
+BTC_ADDRESS    = os.environ.get("BTC_ADDRESS", "bc1qcy4wdf73xrcg7a4xzznuzh80m06xgthesv95cx")
+ETH_ADDRESS    = os.environ.get("ETH_ADDRESS", "0x528c62663a43Bf31448758c850604a6E93Efe42F")
+SOL_ADDRESS    = os.environ.get("SOL_ADDRESS", "CQSE7Bv8GTxgY5zhMN3iSxVNXTWcjqhDb7N2xzAQzS2j")
+LTC_ADDRESS    = os.environ.get("LTC_ADDRESS", "ltc1q0rc7t40llt6xxgy87xfp382lwt7p8eaeuvtss0")
 
 ADMIN_IDS      = [6353471784, 123456789]
 USERS_FILE     = "users.json"
@@ -152,7 +151,7 @@ BANK_FILTER_AGES = ["50–80", "60–80", "50–70", "40–70", "40–60", "30�
 BANK_LEADS_DATA = {
     "USA": [
         "JPMorgan Chase", "Bank of America", "Wells Fargo", "Citibank", "U.S. Bank", "PNC Bank", "Truist Bank", "Capital One", "TD Bank", "BMO Bank",
-        "Citizens Bank", "Fifth Third Bank", "KeyBank", "Huntington Bank", "Regions Bank", "M&T Bank", "Ally Bank", "Discover Bank", "Synchrony Bank", "Zaple", "Barclays Bank Delaware" 
+        "Citizens Bank", "Fifth Third Bank", "KeyBank", "Huntington Bank", "Regions Bank", "M&T Bank", "Ally Bank", "Discover Bank", "Synchrony Bank", "Zaple", "Barclays Bank Delaware"
     ],
     "UK": [
         "HSBC UK", "Barclays", "Lloyds Bank", "NatWest", "Royal Bank of Scotland", "Santander UK", "Zaple", "Halifax", "Bank of Scotland", "Zopas", "Nationwide", "TSB",
@@ -222,7 +221,7 @@ def is_admin(update: Update) -> bool:
 def track_user(context: ContextTypes.DEFAULT_TYPE, user) -> None:
     if "all_users" not in context.bot_data:
         context.bot_data["all_users"] = load_all_users()
-    
+
     if user.id not in context.bot_data["all_users"]:
         context.bot_data["all_users"].add(user.id)
         save_all_users(context.bot_data["all_users"])
@@ -262,7 +261,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     track_user(context, user)
     balance = get_user_balance(context, user.id)
     await console_log(context, user, "started the bot")
-    
+
     if not context.user_data.get("tos_accepted"):
         await update.message.reply_text(
             "📜 *Terms of Service*\n\nDo you agree to not use the products we provide for illegal or malicious intent?",
@@ -281,19 +280,19 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     user = update.effective_user
     track_user(context, user)
-    
+
     if context.user_data.get("waiting_for_search") and update.message and update.message.text:
         query_text = update.message.text.lower()
         context.user_data["waiting_for_search"] = False
-        
+
         await console_log(context, user, "searched for bank leads", f"Query: '{update.message.text}'")
-        
+
         matches = []
         for country, banks in BANK_LEADS_DATA.items():
             for bank in banks:
                 if query_text in bank.lower():
                     matches.append(f"• {bank} ({country})")
-        
+
         match_text = "\n".join(matches[:15]) if matches else "No matching specific banks found."
         if len(matches) > 15:
             match_text += f"\n\n...and {len(matches) - 15} more matches."
@@ -390,7 +389,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         country = data.split(":", 1)[1]
         context.user_data["age_country"] = country
         await console_log(context, user, "selected Age Leads country", f"Country: {country}")
-        
+
         package_buttons = []
         for pkg, prc in AGE_LEADS_PRICES.items():
             package_buttons.append([InlineKeyboardButton(f"{pkg} — £{prc}", callback_data=f"age_package:{pkg}")])
@@ -454,9 +453,9 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         country = parts[1]
         page = int(parts[2]) if len(parts) > 2 else 0
         context.user_data["bank_country"] = country
-        
+
         await console_log(context, user, "browsed bank leads page", f"Country: {country}, Page: {page + 1}")
-        
+
         banks_list = BANK_LEADS_DATA.get(country, [])
         per_page = 10
         total_pages = (len(banks_list) + per_page - 1) // per_page
@@ -466,15 +465,15 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             page = total_pages - 1
         if page < 0:
             page = 0
-            
+
         start_idx = page * per_page
         end_idx = start_idx + per_page
         current_chunk = banks_list[start_idx:end_idx]
-        
+
         bank_buttons = []
         for bank in current_chunk:
             bank_buttons.append([InlineKeyboardButton(bank, callback_data=f"bank_select:{country}:{bank}")])
-            
+
         prev_page = (page - 1) % total_pages
         next_page = (page + 1) % total_pages
 
@@ -485,7 +484,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         ]
         bank_buttons.append(nav_buttons)
         bank_buttons.append([InlineKeyboardButton("⬅️ Back to Browse", callback_data="browse_leads")])
-        
+
         await query.edit_message_text(
             f"🏦 *{country} Bank Leads* (Page {page + 1}/{total_pages})\n\nSelect a bank below:",
             parse_mode="Markdown",
@@ -498,14 +497,14 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         bank_name = parts[2]
         context.user_data["bank_country"] = country
         context.user_data["bank_name"] = bank_name
-        
+
         await console_log(context, user, "selected a bank lead item", f"Bank: {bank_name} ({country})")
-        
+
         age_buttons = []
         for age_opt in BANK_FILTER_AGES:
             age_buttons.append([InlineKeyboardButton(age_opt, callback_data=f"bank_age:{age_opt}")])
         age_buttons.append([InlineKeyboardButton("⬅️ Back", callback_data=f"bank_lead:{country}:0")])
-        
+
         await query.edit_message_text(
             f"🏦 *Bank:* {bank_name} ({country})\n\n"
             f"📅 *Select Filter Ages*:",
@@ -518,14 +517,14 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         context.user_data["bank_dob"] = age_opt
         bank_name = context.user_data.get("bank_name", "Bank")
         country = context.user_data.get("bank_country", "USA")
-        
+
         await console_log(context, user, "selected bank lead age filter", f"Filter: {age_opt}")
-        
+
         package_buttons = []
         for pkg, prc in BANK_LEADS_PRICES.items():
             package_buttons.append([InlineKeyboardButton(f"{pkg} — £{prc}", callback_data=f"bank_pkg:{pkg}:{prc}")])
         package_buttons.append([InlineKeyboardButton("⬅️ Back", callback_data=f"bank_select:{country}:{bank_name}")])
-        
+
         await query.edit_message_text(
             f"🏦 *Bank:* {bank_name} ({country})\n"
             f"📅 *Age Range Filter:* {age_opt}\n\n"
@@ -541,7 +540,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         bank_name = context.user_data.get("bank_name", "Bank")
         dob = context.user_data.get("bank_dob", "N/A")
         country = context.user_data.get("bank_country", "USA")
-        
+
         context.user_data["pending_order"] = {
             "type": f"{country} Bank Leads",
             "bank": bank_name,
@@ -549,9 +548,9 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             "amount": package,
             "price": price
         }
-        
+
         await console_log(context, user, "selected bank lead package", f"Bank: {bank_name}, Package: {package} (£{price})")
-        
+
         await query.edit_message_text(
             f"🛒 *Confirm Bank Leads Order*\n\n"
             f"🏦 Bank: {bank_name}\n"
@@ -617,7 +616,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         wallet_brand = data.split(":", 1)[1]
         context.user_data["ledger_wallet"] = wallet_brand
         await console_log(context, user, "selected Crypto Ledger hardware wallet", f"Wallet: {wallet_brand}")
-        
+
         price_buttons = []
         for pkg, prc in LEDGER_PRICES.items():
             price_buttons.append([InlineKeyboardButton(f"{pkg} = £{prc:,}", callback_data=f"ledger_price:{pkg}")])
@@ -659,7 +658,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         await console_log(context, user, "opened Wallet section")
         balance = get_user_balance(context, user.id)
         await query.edit_message_text(
-            f"ID: `{user.id}`\n\nYou currently have **£{balance}** in your wallet.\n\nClick Top Up to add funds.",
+            f"ID: `{user.id}`\n\nYou currently have *£{balance}* in your wallet.\n\nClick Top Up to add funds.",
             parse_mode="Markdown",
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton("💳 Top Up", callback_data="topup_select_token")],
@@ -689,7 +688,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         address = WALLET_ADDRESSES.get(token, "N/A")
         await console_log(context, user, "selected top up amount", f"Amount: £{amount_val} ({token})")
         await query.edit_message_text(
-            f"A charge of **£{amount_val}** has been registered.\n\nPlease send payment to:\n\n`{address}`\n\nClick button below once paid to alert admin.",
+            f"A charge of *£{amount_val}* has been registered.\n\nPlease send payment to:\n\n`{address}`\n\nClick button below once paid to alert admin.",
             parse_mode="Markdown",
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton("✅ I've Sent Payment", callback_data=f"topup_paid:{amount_val}")],
@@ -729,24 +728,24 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             page = total_pages - 1
         if page < 0:
             page = 0
-            
+
         start_idx = page * per_page
         end_idx = start_idx + per_page
         current_chunk = EMAIL_COUNTRIES[start_idx:end_idx]
-        
+
         email_buttons = []
         for country in current_chunk:
             email_buttons.append([InlineKeyboardButton(country, callback_data=f"email_country:{country}")])
-            
+
         nav_buttons = []
         if page > 0:
             nav_buttons.append(InlineKeyboardButton("⬅️ BACK", callback_data=f"email_page:{page - 1}"))
         if page < total_pages - 1:
             nav_buttons.append(InlineKeyboardButton("➡️ NEXT", callback_data=f"email_page:{page + 1}"))
-            
+
         if nav_buttons:
             email_buttons.append(nav_buttons)
-            
+
         email_buttons.append([InlineKeyboardButton("⬅️ Back", callback_data="main_menu")])
 
         await query.edit_message_text(
@@ -871,24 +870,24 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             page = total_pages - 1
         if page < 0:
             page = 0
-            
+
         start_idx = page * per_page
         end_idx = start_idx + per_page
         current_chunk = CRYPTO_EXCHANGES[start_idx:end_idx]
-        
+
         crypto_buttons = []
         for exchange in current_chunk:
             crypto_buttons.append([InlineKeyboardButton(exchange, callback_data=f"crypto_exchange:{exchange}")])
-            
+
         nav_buttons = []
         if page > 0:
             nav_buttons.append(InlineKeyboardButton("⬅️ BACK", callback_data=f"crypto_page:{page - 1}"))
         if page < total_pages - 1:
             nav_buttons.append(InlineKeyboardButton("➡️ NEXT", callback_data=f"crypto_page:{page + 1}"))
-            
+
         if nav_buttons:
             crypto_buttons.append(nav_buttons)
-            
+
         crypto_buttons.append([InlineKeyboardButton("⬅️ Back", callback_data="main_menu")])
 
         await query.edit_message_text(
@@ -949,7 +948,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 [InlineKeyboardButton("Menu", callback_data="main_menu")]
             ])
         )
-        
+
         if ADMIN_CHAT_ID:
             asyncio.create_task(_async_console_log(context.bot, ADMIN_CHAT_ID, f"🛒 *NEW PURCHASE*\nUser: @{user.username} (`{user.id}`)\nItem: {order.get('type')} ({order.get('amount')}) — £{price}"))
 
@@ -1004,11 +1003,11 @@ async def userbal(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if len(context.args) < 3 or context.args[2] != "pass":
             await update.message.reply_text("Usage: /userbal <user_id> <amount> pass")
             return
-        
+
         current = get_user_balance(context, target_id)
         new_bal = current + amount
         set_user_balance(context, target_id, new_bal)
-        
+
         await update.message.reply_text(f"✅ Updated user {target_id} balance. New total: £{new_bal}")
         await context.bot.send_message(
             chat_id=target_id,
@@ -1041,7 +1040,7 @@ async def broadcast(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not message_text:
         await update.message.reply_text("Usage: /broadcast <message>")
         return
-    
+
     all_users = load_all_users()
     success_count = 0
     fail_count = 0
@@ -1081,4 +1080,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
